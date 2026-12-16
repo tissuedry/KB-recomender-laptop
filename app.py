@@ -57,7 +57,7 @@ with st.sidebar:
 
 st.title("Rekomendasi Laptop untuk Mahasiswa")
 st.caption("Knowledge-based recommender system berbasis rule IF-THEN")
-tab_rek, tab_kb = st.tabs(["Rekomendasi", "Basis Pengetahuan"])
+tab_rek, tab_kb, tab_katalog = st.tabs(["Rekomendasi", "Basis Pengetahuan", "Katalog Produk"])
 
 # ---------- Tab 1: hasil rekomendasi ----------
 with tab_rek:
@@ -108,3 +108,18 @@ with tab_kb:
     st.subheader("Rule IF-THEN")
     st.table(pd.DataFrame(tabel_rule()).set_index("ID"))
     st.caption(f"Katalog: {len(katalog)} laptop dari dataset Laptop Price (Muhammet Varlı, Kaggle).")
+
+with tab_katalog:
+    st.subheader("Katalog Produk")
+    kata = st.text_input("Cari merek atau model", placeholder="Contoh: Asus VivoBook").strip()
+    tampil = katalog
+    if kata:
+        nama = katalog.merek + " " + katalog.model
+        tampil = katalog[nama.str.contains(kata, case=False, regex=False)]
+    st.caption(f"Menampilkan {len(tampil)} dari {len(katalog)} laptop.")
+    kolom = {"merek": "Merek", "model": "Model", "tipe": "Tipe", "harga_rp": "Harga", "cpu": "Prosesor",
+             "ram_gb": "RAM (GB)", "ssd_gb": "SSD (GB)", "hdd_gb": "HDD (GB)", "gpu": "Kartu grafis",
+             "layar_inch": "Layar (inci)", "resolusi": "Resolusi", "berat_kg": "Berat (kg)"}
+    tabel = tampil[list(kolom)].rename(columns=kolom)
+    st.dataframe(tabel.style.format({"Harga": rupiah, "Layar (inci)": "{:g}", "Berat (kg)": "{:g}"}),
+                 hide_index=True, width="stretch", height=600)
