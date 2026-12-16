@@ -34,6 +34,10 @@ def rapikan_budget():
         st.session_state.budget_teks = f"{budget:,}".replace(",", ".")
 
 
+def muat_lagi():
+    st.session_state.jumlah_tampil += 5
+
+
 # ---------- Panel kiri: pertanyaan ke pengguna ----------
 with st.sidebar:
     st.header("Kebutuhan Anda")
@@ -63,6 +67,7 @@ with tab_rek:
             "budget": budget or None,
             "mobilitas": mobilitas,
         }
+        st.session_state.jumlah_tampil = 5
     profil = st.session_state.get("profil")
 
     if profil is None:
@@ -82,8 +87,8 @@ with tab_rek:
                        "atau pilih mobilitas yang lebih longgar.")
         else:
             st.success(f"Ditemukan **{len(hasil)} laptop** yang cocok. "
-                       "Menampilkan 5 termurah.")
-            for i, (_, lp) in enumerate(hasil.head(5).iterrows(), 1):
+                       f"Menampilkan {min(st.session_state.jumlah_tampil, len(hasil))} termurah.")
+            for i, (_, lp) in enumerate(hasil.head(st.session_state.jumlah_tampil).iterrows(), 1):
                 with st.container(border=True):
                     kiri, kanan = st.columns([3, 1])
                     kiri.markdown(f"### {i}. {lp.merek} {lp.model}")
@@ -93,6 +98,10 @@ with tab_rek:
                     with kiri.expander("Kenapa direkomendasikan?"):
                         for alasan in jelaskan(lp, constraints):
                             st.markdown(f"✅ {alasan}")
+
+            sisa = len(hasil) - st.session_state.jumlah_tampil
+            if sisa > 0:
+                st.button(f"Muat {min(sisa, 5)} lagi", on_click=muat_lagi, width="stretch")
 
 # ---------- Tab 2: isi basis pengetahuan ----------
 with tab_kb:
