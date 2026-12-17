@@ -20,11 +20,12 @@ katalog = katalog_laptop()
 
 
 def baca_budget(teks):
-    """Teks budget -> (angka atau None jika kosong, valid?). Titik dan "Rp" diabaikan."""
+    """Teks budget -> (angka atau None jika kosong, valid?). Titik dan "Rp" diabaikan.
+    Budget yang diisi harus lebih dari nol."""
     angka = teks.strip().lower().removeprefix("rp").replace(".", "").replace(" ", "")
     if not angka:
         return None, True
-    return (int(angka), True) if angka.isdigit() else (None, False)
+    return (int(angka), True) if angka.isdigit() and int(angka) > 0 else (None, False)
 
 
 def rapikan_budget():
@@ -48,7 +49,7 @@ with st.sidebar:
                   placeholder="Contoh: 15000000, kosongkan jika bebas")
     budget, budget_valid = baca_budget(st.session_state.budget_teks)
     if not budget_valid:
-        st.error("Budget hanya boleh berisi angka, misalnya 15000000.")
+        st.error("Budget harus berupa angka lebih dari nol, misalnya 15000000.")
     mobilitas = st.radio(
         "Seberapa sering dibawa bepergian?", ["tinggi", "sedang", "rendah"],
         format_func={"tinggi": "Hampir setiap hari", "sedang": "Kadang-kadang",
@@ -64,7 +65,7 @@ with tab_rek:
     if cari:
         st.session_state.profil = {
             "kebutuhan": kebutuhan,
-            "budget": budget or None,
+            "budget": budget,
             "mobilitas": mobilitas,
         }
         st.session_state.jumlah_tampil = 5

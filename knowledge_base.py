@@ -37,7 +37,7 @@ RULES_KEBUTUHAN = {
 def rules_umum(profil):
     """Hasil: list (id, label, (atribut, operator, nilai))."""
     c = []
-    if profil.get("budget"):
+    if profil.get("budget") is not None:
         c.append(("R6", "Budget maksimal", ("harga_rp", "<=", profil["budget"])))
     if profil.get("mobilitas") == "tinggi":
         c.append(("R7a", "Sering dibawa bepergian", ("berat_kg", "<=", 1.5)))
