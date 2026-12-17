@@ -16,7 +16,7 @@ def cpu_tier(nama_cpu):
 
 
 def gpu_tier(nama_gpu):
-    g = nama_gpu.lower()
+    g = re.sub(r"gtx\s*", "gtx ", nama_gpu.lower())  # "GTX1060" -> "gtx 1060"
     if re.search(r"gtx 10[6-8]0|gtx 980|quadro p[3-5]|rx 580", g):
         return 3
     if re.search(r"gtx 1050|gtx 9[56]0|quadro|rx 5[46]0|radeon pro|firepro", g):
@@ -62,4 +62,8 @@ def muat_katalog(path="data/laptop_price.csv"):
     d["gpu_tier"] = raw.Gpu.map(gpu_tier).where(d.gpu_dedicated == 1, 0)
     d["berat_kg"] = pd.to_numeric(raw.Weight.str.replace("kg", ""), errors="coerce")
     d["harga_rp"] = (raw.Price_euros * KURS).round(-5).astype(int)
-    return d.dropna(subset=["berat_kg"]).reset_index(drop=True)
+    return (
+        d.dropna(subset=["berat_kg"])
+        .drop_duplicates()
+        .reset_index(drop=True)
+    )
