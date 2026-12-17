@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from data_loader import muat_katalog
-from knowledge_base import RULES_KEBUTUHAN, tabel_rule
+from knowledge_base import RULES_KEBUTUHAN, rules_umum, tabel_rule
 from inference import inferensi, rekomendasi
 from explanation import rupiah, teks_constraint, jelaskan
 
@@ -28,15 +28,19 @@ def baca_budget(teks):
     return (int(angka), True) if angka.isdigit() and int(angka) > 0 else (None, False)
 
 
-def rapikan_budget():
+def rapikan_budget(kunci):
     """Setelah Enter: 15000000 -> 15.000.000."""
-    budget, valid = baca_budget(st.session_state.budget_teks)
+    budget, valid = baca_budget(st.session_state[kunci])
     if valid and budget is not None:
-        st.session_state.budget_teks = f"{budget:,}".replace(",", ".")
+        st.session_state[kunci] = f"{budget:,}".replace(",", ".")
 
 
 def muat_lagi():
     st.session_state.jumlah_tampil += 5
+
+
+LABEL_MOBILITAS = {"tinggi": "Hampir setiap hari", "sedang": "Kadang-kadang",
+                   "rendah": "Jarang, lebih sering di meja"}
 
 
 # ---------- Panel kiri: pertanyaan ke pengguna ----------
@@ -46,14 +50,13 @@ with st.sidebar:
         "Laptop dipakai terutama untuk apa?",
         list(RULES_KEBUTUHAN), format_func=lambda k: RULES_KEBUTUHAN[k]["label"])
     st.text_input("Budget maksimal (Rupiah)", key="budget_teks", on_change=rapikan_budget,
-                  placeholder="Contoh: 15000000, kosongkan jika bebas")
+                  args=("budget_teks",), placeholder="Contoh: 15000000, kosongkan jika bebas")
     budget, budget_valid = baca_budget(st.session_state.budget_teks)
     if not budget_valid:
         st.error("Budget harus berupa angka lebih dari nol, misalnya 15000000.")
     mobilitas = st.radio(
-        "Seberapa sering dibawa bepergian?", ["tinggi", "sedang", "rendah"],
-        format_func={"tinggi": "Hampir setiap hari", "sedang": "Kadang-kadang",
-                     "rendah": "Jarang, lebih sering di meja"}.get)
+        "Seberapa sering dibawa bepergian?", list(LABEL_MOBILITAS),
+        format_func=LABEL_MOBILITAS.get)
     cari = st.button("Cari rekomendasi", type="primary", width="stretch", disabled=not budget_valid)
 
 st.title("Rekomendasi Laptop untuk Mahasiswa")
@@ -113,11 +116,36 @@ with tab_kb:
 with tab_katalog:
     st.subheader("Katalog Produk")
     kata = st.text_input("Cari merek atau model", placeholder="Contoh: Asus VivoBook").strip()
+
+    # Filter berbasis rule; "Semua" atau kosong berarti rule tersebut tidak dipakai
+    f_kategori, f_budget, f_mobilitas = st.columns(3)
+    kategori = f_kategori.selectbox(
+        "Kategori kebutuhan (R1-R5)", [None, *RULES_KEBUTUHAN],
+        format_func=lambda k: RULES_KEBUTUHAN[k]["label"] if k else "Semua")
+    f_budget.text_input("Harga maksimal (R6)", key="filter_budget", on_change=rapikan_budget,
+                        args=("filter_budget",), placeholder="Contoh: 15000000")
+    batas, batas_valid = baca_budget(st.session_state.filter_budget)
+    if not batas_valid:
+        f_budget.error("Harga harus berupa angka lebih dari nol, misalnya 15000000.")
+    bawa = f_mobilitas.selectbox(
+        "Mobilitas (R7)", [None, "tinggi", "sedang"],
+        format_func=lambda k: LABEL_MOBILITAS[k] if k else "Semua")
+
+    filter_profil = {"kebutuhan": kategori, "budget": batas, "mobilitas": bawa}
+    aturan = inferensi(filter_profil) if kategori else rules_umum(filter_profil)
+
     tampil = katalog
     if kata:
         nama = katalog.merek + " " + katalog.model
         tampil = katalog[nama.str.contains(kata, case=False, regex=False)]
+    # sort_index: pertahankan urutan asli katalog, bukan urutan harga
+    tampil = rekomendasi(tampil, aturan).sort_index()
+
+    if aturan:
+        st.markdown("Rule aktif: " + " · ".join(f"`{teks_constraint(c)}`" for c in aturan))
     st.caption(f"Menampilkan {len(tampil)} dari {len(katalog)} laptop.")
+    if tampil.empty:
+        st.warning("Tidak ada laptop yang cocok dengan filter ini. Coba longgarkan salah satu filter.")
     kolom = {"merek": "Merek", "model": "Model", "tipe": "Tipe", "harga_rp": "Harga", "cpu": "Prosesor",
              "ram_gb": "RAM (GB)", "ssd_gb": "SSD (GB)", "hdd_gb": "HDD (GB)", "gpu": "Kartu grafis",
              "layar_inch": "Layar (inci)", "resolusi": "Resolusi", "berat_kg": "Berat (kg)"}
