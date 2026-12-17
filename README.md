@@ -37,7 +37,7 @@ Browser akan terbuka di `http://localhost:8501`.
 | `inference.py` | Inferensi rule, filter, dan pengurutan harga | 3 |
 | `explanation.py` | Penjelasan alasan rekomendasi | 4 |
 | `app.py` | Tampilan Streamlit | 5 |
-| `data/laptop_price.csv` | Dataset 1.303 laptop | - |
+| `data/laptop_price.csv` | Dataset 1.303 laptop (1.274 setelah duplikat dibuang) | - |
 
 Anggota 2 menyusun struktur `knowledge_base.py`; setiap anggota mengisi rule kebutuhannya sendiri. Rule umum R6 (budget) dan R7 (mobilitas) dikerjakan bersama.
 
